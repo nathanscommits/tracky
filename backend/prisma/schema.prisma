@@ -1,0 +1,129 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  tracky       Tracky?
+  tasks        Task[]
+  taskLibrary  TaskLibrary[]
+  completedTasks CompletedTask[]
+
+  @@map("users")
+}
+
+model Tracky {
+  id       String @id @default(cuid())
+  userId   String @unique
+  stage    TrackyStage @default(EGG)
+  evolutionPath EvolutionPath?
+  exp      Int @default(0)
+  
+  // Stats (0-100)
+  hygiene      Int @default(50)
+  health       Int @default(50)
+  social       Int @default(50)
+  environment  Int @default(50)
+  entertainment Int @default(50)
+  
+  // Hatching progress
+  tasksCompletedForHatching Int @default(0)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("trackies")
+}
+
+model Task {
+  id              String @id @default(cuid())
+  userId          String
+  title           String
+  description     String?
+  category        TaskCategory
+  timeframe       TaskTimeframe
+  isRepeatable    Boolean @default(false)
+  completedCount  Int @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  completedTasks CompletedTask[]
+
+  @@map("tasks")
+}
+
+model TaskLibrary {
+  id          String @id @default(cuid())
+  userId      String
+  title       String
+  description String?
+  category    TaskCategory
+  timeframe   TaskTimeframe
+  createdAt   DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("task_libraries")
+}
+
+model CompletedTask {
+  id          String @id @default(cuid())
+  userId      String
+  taskId      String
+  completedAt DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@map("completed_tasks")
+}
+
+enum TrackyStage {
+  EGG
+  BABY
+  ADULT
+}
+
+enum EvolutionPath {
+  ATHLETIC
+  SCHOLAR
+  SOCIAL_BUTTERFLY
+  BALANCED
+}
+
+enum TaskCategory {
+  HYGIENE
+  DIET_FITNESS
+  SOCIAL
+  CLEANING
+  HOBBY_CAREER
+}
+
+enum TaskTimeframe {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+  ONE_TIME
+}

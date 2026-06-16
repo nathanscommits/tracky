@@ -25,13 +25,6 @@ export const TASK_TIMEFRAME_LABELS = {
   ONE_TIME: 'One Time',
 };
 
-export const EVOLUTION_PATH_LABELS = {
-  ATHLETIC: 'Athletic',
-  SCHOLAR: 'Scholar',
-  SOCIAL_BUTTERFLY: 'Social Butterfly',
-  BALANCED: 'Balanced',
-};
-
 // Type definitions (as JSDoc comments for TypeScript compatibility)
 /**
  * @typedef {Object} User

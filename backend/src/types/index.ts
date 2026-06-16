@@ -89,31 +89,9 @@ export interface TaskLibraryData {
   createdAt: Date;
 }
 
-export interface CompletedTaskData {
-  id: string;
-  taskId: string;
-  completedAt: Date;
-}
-
 // Constants
 export const HATCHING_REQUIREMENT = 10; // tasks needed to hatch egg
 export const ADULT_EXP_REQUIREMENT = 1000; // EXP needed to become adult
 export const STAT_DECAY_PER_DAY = 5; // stats decrease by this amount daily
 export const TASK_COMPLETION_BONUS = 15; // stats increase by this amount per task
-export const LOW_STAT_THRESHOLD = 30; // warning threshold for low stats
-
-export const TASK_CATEGORY_COLORS = {
-  [TaskCategory.HYGIENE]: '#3b82f6', // blue
-  [TaskCategory.DIET_FITNESS]: '#10b981', // emerald
-  [TaskCategory.SOCIAL]: '#f59e0b', // amber
-  [TaskCategory.CLEANING]: '#8b5cf6', // violet
-  [TaskCategory.HOBBY_CAREER]: '#ef4444', // red
-} as const;
-
-export const EVOLUTION_STAT_MAPPING = {
-  [EvolutionPath.ATHLETIC]: TaskCategory.DIET_FITNESS,
-  [EvolutionPath.SCHOLAR]: TaskCategory.HOBBY_CAREER,
-  [EvolutionPath.SOCIAL_BUTTERFLY]: TaskCategory.SOCIAL,
-  [EvolutionPath.BALANCED]: null, // balanced across all categories
-} as const;
 

@@ -4,6 +4,17 @@ import { TaskLibraryData, TaskCategory, TaskTimeframe } from '../types';
 const prisma = new PrismaClient();
 
 export class TaskLibraryService {
+  private static mapLibraryItem(task: any): TaskLibraryData {
+    return {
+      id: task.id,
+      title: task.title,
+      description: task.description,
+      category: task.category,
+      timeframe: task.timeframe,
+      createdAt: task.createdAt,
+    };
+  }
+
   static async addToLibrary(
     userId: string, 
     title: string, 
@@ -21,84 +32,43 @@ export class TaskLibraryService {
       }
     });
 
-    return {
-      id: taskLibrary.id,
-      title: taskLibrary.title,
-      description: taskLibrary.description,
-      category: taskLibrary.category,
-      timeframe: taskLibrary.timeframe,
-      createdAt: taskLibrary.createdAt,
-    };
+    return this.mapLibraryItem(taskLibrary);
+  }
+
+  private static async getLibraryTasksByFilter(
+    userId: string,
+    filter: Partial<{ category: keyof typeof TaskCategory; timeframe: keyof typeof TaskTimeframe }>
+  ): Promise<TaskLibraryData[]> {
+    const tasks = await prisma.taskLibrary.findMany({
+      where: { userId, ...filter },
+      orderBy: { createdAt: 'desc' },
+    });
+    return tasks.map((task: any) => this.mapLibraryItem(task));
   }
 
   static async getTaskLibrary(userId: string): Promise<TaskLibraryData[]> {
-    const tasks = await prisma.taskLibrary.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'desc' }
-    });
-
-    return tasks.map((task: any) => ({
-      id: task.id,
-      title: task.title,
-      description: task.description,
-      category: task.category,
-      timeframe: task.timeframe,
-      createdAt: task.createdAt,
-    }));
+    return this.getLibraryTasksByFilter(userId, {});
   }
 
   static async getTaskLibraryByCategory(userId: string, category: keyof typeof TaskCategory): Promise<TaskLibraryData[]> {
-    const tasks = await prisma.taskLibrary.findMany({
-      where: { 
-        userId,
-        category 
-      },
-      orderBy: { createdAt: 'desc' }
-    });
-
-    return tasks.map((task: any) => ({
-      id: task.id,
-      title: task.title,
-      description: task.description,
-      category: task.category,
-      timeframe: task.timeframe,
-      createdAt: task.createdAt,
-    }));
+    return this.getLibraryTasksByFilter(userId, { category });
   }
 
   static async getTaskLibraryByTimeframe(userId: string, timeframe: keyof typeof TaskTimeframe): Promise<TaskLibraryData[]> {
-    const tasks = await prisma.taskLibrary.findMany({
-      where: { 
-        userId,
-        timeframe 
-      },
-      orderBy: { createdAt: 'desc' }
-    });
+    return this.getLibraryTasksByFilter(userId, { timeframe });
+  }
 
-    return tasks.map((task: any) => ({
-      id: task.id,
-      title: task.title,
-      description: task.description,
-      category: task.category,
-      timeframe: task.timeframe,
-      createdAt: task.createdAt,
-    }));
+  private static async getLibraryItemOrThrow(userId: string, libraryId: string) {
+    const item = await prisma.taskLibrary.findFirst({
+      where: { id: libraryId, userId },
+    });
+    if (!item) throw new Error('Library item not found');
+    return item;
   }
 
   static async createTaskFromLibrary(userId: string, libraryId: string): Promise<void> {
-    // Get the library item
-    const libraryItem = await prisma.taskLibrary.findFirst({
-      where: {
-        id: libraryId,
-        userId
-      }
-    });
+    const libraryItem = await this.getLibraryItemOrThrow(userId, libraryId);
 
-    if (!libraryItem) {
-      throw new Error('Library item not found');
-    }
-
-    // Create a new task from the library item
     await prisma.task.create({
       data: {
         userId,
@@ -113,21 +83,8 @@ export class TaskLibraryService {
   }
 
   static async deleteFromLibrary(userId: string, libraryId: string): Promise<void> {
-    // Verify the library item belongs to the user
-    const libraryItem = await prisma.taskLibrary.findFirst({
-      where: {
-        id: libraryId,
-        userId
-      }
-    });
-
-    if (!libraryItem) {
-      throw new Error('Library item not found');
-    }
-
-    await prisma.taskLibrary.delete({
-      where: { id: libraryId }
-    });
+    await this.getLibraryItemOrThrow(userId, libraryId);
+    await prisma.taskLibrary.delete({ where: { id: libraryId } });
   }
 
   static async searchTaskLibrary(userId: string, searchTerm: string): Promise<TaskLibraryData[]> {
@@ -152,14 +109,7 @@ export class TaskLibraryService {
       orderBy: { createdAt: 'desc' }
     });
 
-    return tasks.map((task: any) => ({
-      id: task.id,
-      title: task.title,
-      description: task.description,
-      category: task.category,
-      timeframe: task.timeframe,
-      createdAt: task.createdAt,
-    }));
+    return tasks.map((task: any) => this.mapLibraryItem(task));
   }
 }
 

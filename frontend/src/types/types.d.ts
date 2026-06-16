@@ -95,4 +95,3 @@ export type TrackyEmotion = 'idle' | 'happy' | 'sad' | 'sleeping';
 export const TASK_CATEGORY_COLORS: Record<string, string>;
 export const TASK_CATEGORY_LABELS: Record<string, string>;
 export const TASK_TIMEFRAME_LABELS: Record<string, string>;
-export const EVOLUTION_PATH_LABELS: Record<string, string>;

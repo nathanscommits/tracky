@@ -6,11 +6,35 @@ interface TrackyDisplayProps {
   emotion: TrackyEmotion;
 }
 
+const ADULT_EMOJI: Record<string, string> = {
+  ATHLETIC: '💪',
+  SCHOLAR: '🎓',
+  SOCIAL_BUTTERFLY: '🦋',
+};
+
+const EMOTION_GRADIENT: Record<string, Record<string, string>> = {
+  BABY: {
+    happy: 'from-green-200 to-green-400',
+    sad: 'from-red-200 to-red-400',
+    idle: 'from-blue-200 to-blue-400',
+  },
+  ADULT: {
+    happy: 'from-purple-200 to-purple-400',
+    sad: 'from-red-200 to-red-400',
+    idle: 'from-indigo-200 to-indigo-400',
+  },
+};
+
+const STAGE_BORDER: Record<string, string> = {
+  EGG: 'border-yellow-600',
+  BABY: 'border-blue-600',
+  ADULT: 'border-indigo-600',
+};
+
 const TrackyDisplay: React.FC<TrackyDisplayProps> = ({ tracky, emotion }) => {
+  const baseStyle = "w-32 h-32 mx-auto mb-4 rounded-full flex items-center justify-center text-6xl";
+
   const getTrackySprite = () => {
-    // Placeholder sprites - in a real app, these would be actual sprite sheets
-    const baseStyle = "w-32 h-32 mx-auto mb-4 rounded-full flex items-center justify-center text-6xl";
-    
     if (tracky.stage === 'EGG') {
       const crackLevel = Math.min(tracky.tasksCompletedForHatching / 10, 1);
       return (
@@ -24,36 +48,17 @@ const TrackyDisplay: React.FC<TrackyDisplayProps> = ({ tracky, emotion }) => {
         </div>
       );
     }
-    
-    if (tracky.stage === 'BABY') {
-      const colorClass = emotion === 'happy' ? 'from-green-200 to-green-400' : 
-                       emotion === 'sad' ? 'from-red-200 to-red-400' : 
-                       'from-blue-200 to-blue-400';
-      return (
-        <div className={`${baseStyle} bg-gradient-to-br ${colorClass} border-4 border-blue-600 animate-bounce-slow`}>
-          👶
-        </div>
-      );
-    }
-    
-    if (tracky.stage === 'ADULT') {
-      let evolutionEmoji = '🧑';
-      if (tracky.evolutionPath === 'ATHLETIC') evolutionEmoji = '💪';
-      if (tracky.evolutionPath === 'SCHOLAR') evolutionEmoji = '🎓';
-      if (tracky.evolutionPath === 'SOCIAL_BUTTERFLY') evolutionEmoji = '🦋';
-      
-      const colorClass = emotion === 'happy' ? 'from-purple-200 to-purple-400' : 
-                       emotion === 'sad' ? 'from-red-200 to-red-400' : 
-                       'from-indigo-200 to-indigo-400';
-      
-      return (
-        <div className={`${baseStyle} bg-gradient-to-br ${colorClass} border-4 border-indigo-600`}>
-          {evolutionEmoji}
-        </div>
-      );
-    }
-    
-    return <div className={`${baseStyle} bg-gray-200`}>❓</div>;
+
+    const gradient = EMOTION_GRADIENT[tracky.stage]?.[emotion] ?? 'from-blue-200 to-blue-400';
+    const border = STAGE_BORDER[tracky.stage] ?? 'border-gray-400';
+    const bounce = tracky.stage === 'BABY' ? ' animate-bounce-slow' : '';
+    const emoji = tracky.stage === 'ADULT' ? (ADULT_EMOJI[tracky.evolutionPath ?? ''] ?? '🧑') : '👶';
+
+    return (
+      <div className={`${baseStyle} bg-gradient-to-br ${gradient} border-4 ${border}${bounce}`}>
+        {emoji}
+      </div>
+    );
   };
 
   const getStageInfo = () => {

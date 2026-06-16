@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { CronService } from '../services/cron.service';
 import { authenticateToken } from '../middleware/auth';
 import { TaskTimeframe } from '../types';
+import { isValidValue } from '../utils/validation';
 
 const router = Router();
 
@@ -10,7 +11,7 @@ router.post('/reset/:timeframe', authenticateToken, async (req, res) => {
   try {
     const { timeframe } = req.params;
     
-    if (!Object.values(TaskTimeframe).includes(timeframe as keyof typeof TaskTimeframe)) {
+    if (!isValidValue(timeframe, TaskTimeframe)) {
       return res.status(400).json({ message: 'Invalid timeframe' });
     }
 

@@ -7,10 +7,17 @@ import {
   ADULT_EXP_REQUIREMENT, 
   STAT_DECAY_PER_DAY,
   TASK_COMPLETION_BONUS,
-  EVOLUTION_STAT_MAPPING 
 } from '../types';
 
 const prisma = new PrismaClient();
+
+const CATEGORY_TO_STAT: Record<string, keyof TrackyStats> = {
+  [TaskCategory.HYGIENE]: 'hygiene',
+  [TaskCategory.DIET_FITNESS]: 'health',
+  [TaskCategory.SOCIAL]: 'social',
+  [TaskCategory.CLEANING]: 'environment',
+  [TaskCategory.HOBBY_CAREER]: 'entertainment',
+};
 
 export class TrackyService {
   static async getTracky(userId: string): Promise<TrackyData> {
@@ -47,33 +54,11 @@ export class TrackyService {
       throw new Error('Tracky not found for user');
     }
 
-    // Calculate stat increase based on task category
-    const statUpdates: Partial<{
-      hygiene: number;
-      health: number;
-      social: number;
-      environment: number;
-      entertainment: number;
-    }> = {};
-
-    // Map task categories to Tracky stats
-    switch (taskCategory) {
-      case TaskCategory.HYGIENE:
-        statUpdates.hygiene = Math.min(100, tracky.hygiene + TASK_COMPLETION_BONUS);
-        break;
-      case TaskCategory.DIET_FITNESS:
-        statUpdates.health = Math.min(100, tracky.health + TASK_COMPLETION_BONUS);
-        break;
-      case TaskCategory.SOCIAL:
-        statUpdates.social = Math.min(100, tracky.social + TASK_COMPLETION_BONUS);
-        break;
-      case TaskCategory.CLEANING:
-        statUpdates.environment = Math.min(100, tracky.environment + TASK_COMPLETION_BONUS);
-        break;
-      case TaskCategory.HOBBY_CAREER:
-        statUpdates.entertainment = Math.min(100, tracky.entertainment + TASK_COMPLETION_BONUS);
-        break;
-    }
+    const statField = CATEGORY_TO_STAT[taskCategory];
+    const oldValue = tracky[statField] as number;
+    const statUpdates = statField
+      ? { [statField]: Math.min(100, oldValue + TASK_COMPLETION_BONUS) }
+      : {};
 
     // Add EXP
     const expIncrease = 50; // Base EXP per task
@@ -115,64 +100,44 @@ export class TrackyService {
   ): Promise<Partial<any>> {
     const updates: any = {};
 
-    // Check for egg hatching
     if (currentTracky.stage === TrackyStage.EGG) {
-      const newTasksCompleted = currentTracky.tasksCompletedForHatching + 1;
-      if (newTasksCompleted >= HATCHING_REQUIREMENT) {
-        updates.stage = TrackyStage.BABY;
-        updates.tasksCompletedForHatching = newTasksCompleted;
-      } else {
-        updates.tasksCompletedForHatching = newTasksCompleted;
-      }
+      const count = currentTracky.tasksCompletedForHatching + 1;
+      updates.tasksCompletedForHatching = count;
+      if (count >= HATCHING_REQUIREMENT) updates.stage = TrackyStage.BABY;
     }
 
-    // Check for baby to adult evolution
     if (currentTracky.stage === TrackyStage.BABY && newExp >= ADULT_EXP_REQUIREMENT) {
       updates.stage = TrackyStage.ADULT;
-      
-      // Determine evolution path based on dominant stat
-      const allStats = {
+      const stats: TrackyStats = {
         hygiene: statUpdates.hygiene ?? currentTracky.hygiene,
         health: statUpdates.health ?? currentTracky.health,
         social: statUpdates.social ?? currentTracky.social,
         environment: statUpdates.environment ?? currentTracky.environment,
         entertainment: statUpdates.entertainment ?? currentTracky.entertainment,
       };
-
-      const evolutionPath = this.determineEvolutionPath(allStats);
-      updates.evolutionPath = evolutionPath;
+      updates.evolutionPath = this.determineEvolutionPath(stats);
     }
 
     return updates;
   }
 
+  private static readonly CATEGORY_TO_PATH: Record<string, keyof typeof EvolutionPath> = {
+    [TaskCategory.DIET_FITNESS]: EvolutionPath.ATHLETIC,
+    [TaskCategory.HOBBY_CAREER]: EvolutionPath.SCHOLAR,
+    [TaskCategory.SOCIAL]: EvolutionPath.SOCIAL_BUTTERFLY,
+  };
+
   private static determineEvolutionPath(stats: TrackyStats): keyof typeof EvolutionPath {
-    const statValues = [
+    const entries = [
       { category: TaskCategory.DIET_FITNESS, value: stats.health },
       { category: TaskCategory.HOBBY_CAREER, value: stats.entertainment },
       { category: TaskCategory.SOCIAL, value: stats.social },
-    ];
+    ].sort((a, b) => b.value - a.value);
 
-    // Sort by value to find dominant category
-    statValues.sort((a, b) => b.value - a.value);
+    const [highest, second] = entries;
+    const isDominant = highest.value - second.value >= 20;
 
-    // Check if there's a clear dominant stat (at least 20 points higher than others)
-    const [highest, second] = statValues;
-    
-    if (highest.value - second.value >= 20) {
-      // Map category to evolution path
-      switch (highest.category) {
-        case TaskCategory.DIET_FITNESS:
-          return EvolutionPath.ATHLETIC;
-        case TaskCategory.HOBBY_CAREER:
-          return EvolutionPath.SCHOLAR;
-        case TaskCategory.SOCIAL:
-          return EvolutionPath.SOCIAL_BUTTERFLY;
-      }
-    }
-
-    // Default to balanced if no clear dominant stat
-    return EvolutionPath.BALANCED;
+    return isDominant ? this.CATEGORY_TO_PATH[highest.category] : EvolutionPath.BALANCED;
   }
 
   static async decayStats(): Promise<void> {

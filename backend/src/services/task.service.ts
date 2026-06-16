@@ -5,13 +5,20 @@ import { CreateTaskRequest, UpdateTaskRequest, TaskData } from '../types';
 const prisma = new PrismaClient();
 
 export class TaskService {
-  static async createTask(userId: string, taskData: CreateTaskRequest): Promise<TaskData> {
-    const task = await prisma.task.create({
-      data: {
-        userId,
-        ...taskData,
-      }
-    });
+  private static mapTaskResult(task: any): TaskData {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    const isCompletedToday = task.completedTasks?.some((completion: any) => {
+      const completedDate = new Date(completion.completedAt);
+      return completedDate >= today && completedDate < tomorrow;
+    }) ?? false;
+
+    const lastCompletedAt = task.completedTasks?.length > 0
+      ? task.completedTasks[0].completedAt
+      : null;
 
     return {
       id: task.id,
@@ -21,11 +28,22 @@ export class TaskService {
       timeframe: task.timeframe,
       isRepeatable: task.isRepeatable,
       completedCount: task.completedCount,
-      isCompletedToday: false,
-      lastCompletedAt: null,
+      isCompletedToday,
+      lastCompletedAt,
       createdAt: task.createdAt,
       updatedAt: task.updatedAt,
     };
+  }
+
+  static async createTask(userId: string, taskData: CreateTaskRequest): Promise<TaskData> {
+    const task = await prisma.task.create({
+      data: {
+        userId,
+        ...taskData,
+      }
+    });
+
+    return { ...this.mapTaskResult(task), isCompletedToday: false, lastCompletedAt: null };
   }
 
   static async getTasks(
@@ -64,35 +82,7 @@ export class TaskService {
       }
     });
 
-    return tasks.map((task: any) => {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const tomorrow = new Date(today);
-      tomorrow.setDate(tomorrow.getDate() + 1);
-
-      const isCompletedToday = task.completedTasks.some((completion: any) => {
-        const completedDate = new Date(completion.completedAt);
-        return completedDate >= today && completedDate < tomorrow;
-      });
-
-      const lastCompletedAt = task.completedTasks.length > 0 
-        ? task.completedTasks[0].completedAt 
-        : null;
-
-      return {
-        id: task.id,
-        title: task.title,
-        description: task.description,
-        category: task.category,
-        timeframe: task.timeframe,
-        isRepeatable: task.isRepeatable,
-        completedCount: task.completedCount,
-        isCompletedToday,
-        lastCompletedAt,
-        createdAt: task.createdAt,
-        updatedAt: task.updatedAt,
-      };
-    });
+    return tasks.map((task: any) => this.mapTaskResult(task));
   }
 
   static async getTask(userId: string, taskId: string): Promise<TaskData> {
@@ -113,33 +103,7 @@ export class TaskService {
       throw new Error('Task not found');
     }
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-
-    const isCompletedToday = task.completedTasks.some((completion: any) => {
-      const completedDate = new Date(completion.completedAt);
-      return completedDate >= today && completedDate < tomorrow;
-    });
-
-    const lastCompletedAt = task.completedTasks.length > 0 
-      ? task.completedTasks[0].completedAt 
-      : null;
-
-    return {
-      id: task.id,
-      title: task.title,
-      description: task.description,
-      category: task.category,
-      timeframe: task.timeframe,
-      isRepeatable: task.isRepeatable,
-      completedCount: task.completedCount,
-      isCompletedToday,
-      lastCompletedAt,
-      createdAt: task.createdAt,
-      updatedAt: task.updatedAt,
-    };
+    return this.mapTaskResult(task);
   }
 
   static async updateTask(userId: string, taskId: string, updates: UpdateTaskRequest): Promise<TaskData> {
@@ -166,33 +130,7 @@ export class TaskService {
       }
     });
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-
-    const isCompletedToday = updatedTask.completedTasks.some((completion: any) => {
-      const completedDate = new Date(completion.completedAt);
-      return completedDate >= today && completedDate < tomorrow;
-    });
-
-    const lastCompletedAt = updatedTask.completedTasks.length > 0 
-      ? updatedTask.completedTasks[0].completedAt 
-      : null;
-
-    return {
-      id: updatedTask.id,
-      title: updatedTask.title,
-      description: updatedTask.description,
-      category: updatedTask.category,
-      timeframe: updatedTask.timeframe,
-      isRepeatable: updatedTask.isRepeatable,
-      completedCount: updatedTask.completedCount,
-      isCompletedToday,
-      lastCompletedAt,
-      createdAt: updatedTask.createdAt,
-      updatedAt: updatedTask.updatedAt,
-    };
+    return this.mapTaskResult(updatedTask);
   }
 
   static async deleteTask(userId: string, taskId: string): Promise<void> {
@@ -249,41 +187,11 @@ export class TaskService {
     });
 
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-
-    const isCompletedToday = updatedTask.completedTasks.some((completion: any) => {
-      const completedDate = new Date(completion.completedAt);
-      return completedDate >= today && completedDate < tomorrow;
-    });
-
-    const lastCompletedAt = updatedTask.completedTasks.length > 0 
-      ? updatedTask.completedTasks[0].completedAt 
-      : null;
-
-    const taskData: TaskData = {
-      id: updatedTask.id,
-      title: updatedTask.title,
-      description: updatedTask.description,
-      category: updatedTask.category,
-      timeframe: updatedTask.timeframe,
-      isRepeatable: updatedTask.isRepeatable,
-      completedCount: updatedTask.completedCount,
-      isCompletedToday,
-      lastCompletedAt,
-      createdAt: updatedTask.createdAt,
-      updatedAt: updatedTask.updatedAt,
-    };
+    const taskData: TaskData = this.mapTaskResult(updatedTask);
 
     return {
       task: taskData
     };
-  }
-
-  static async getTasksByTimeframe(userId: string, timeframe: keyof typeof TaskTimeframe): Promise<TaskData[]> {
-    return this.getTasks(userId, { timeframe });
   }
 
   static async getTasksByCategory(userId: string, category: keyof typeof TaskCategory): Promise<TaskData[]> {

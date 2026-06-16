@@ -49,15 +49,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     setLoading(false);
   }, []);
 
+  const handleAuthSuccess = (response: AuthResponse) => {
+    setUser(response.user);
+    setToken(response.token);
+    localStorage.setItem('authToken', response.token);
+    localStorage.setItem('user', JSON.stringify(response.user));
+  };
+
   const login = async (email: string, password: string): Promise<void> => {
     try {
       const response: AuthResponse = await authApi.login({ email, password });
-      
-      setUser(response.user);
-      setToken(response.token);
-      
-      localStorage.setItem('authToken', response.token);
-      localStorage.setItem('user', JSON.stringify(response.user));
+      handleAuthSuccess(response);
     } catch (error) {
       console.error('Login error:', error);
       throw error;
@@ -67,12 +69,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const register = async (email: string, password: string, confirmPassword: string): Promise<void> => {
     try {
       const response: AuthResponse = await authApi.register({ email, password, confirmPassword });
-      
-      setUser(response.user);
-      setToken(response.token);
-      
-      localStorage.setItem('authToken', response.token);
-      localStorage.setItem('user', JSON.stringify(response.user));
+      handleAuthSuccess(response);
     } catch (error) {
       console.error('Registration error:', error);
       throw error;

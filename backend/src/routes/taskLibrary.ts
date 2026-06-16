@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { TaskLibraryService } from '../services/taskLibrary.service';
 import { authenticateToken } from '../middleware/auth';
 import { TaskCategory, TaskTimeframe } from '../types';
+import { isValidValue } from '../utils/validation';
 
 const router = Router();
 
@@ -52,7 +53,7 @@ router.get('/category/:category', authenticateToken, async (req, res) => {
   try {
     const { category } = req.params;
     
-    if (!Object.values(TaskCategory).includes(category as keyof typeof TaskCategory)) {
+    if (!isValidValue(category, TaskCategory)) {
       return res.status(400).json({ message: 'Invalid category' });
     }
 
@@ -76,7 +77,7 @@ router.get('/timeframe/:timeframe', authenticateToken, async (req, res) => {
   try {
     const { timeframe } = req.params;
     
-    if (!Object.values(TaskTimeframe).includes(timeframe as keyof typeof TaskTimeframe)) {
+    if (!isValidValue(timeframe, TaskTimeframe)) {
       return res.status(400).json({ message: 'Invalid timeframe' });
     }
 

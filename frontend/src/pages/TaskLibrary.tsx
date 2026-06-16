@@ -8,6 +8,9 @@ import type {
 } from '../types/types';
 import { TASK_CATEGORY_LABELS, TASK_TIMEFRAME_LABELS } from '../types/types.js';
 import { taskLibraryApi } from '../services/api';
+import { filterTasks } from '../utils/filterUtils';
+import TaskFilters from '../components/Tasks/TaskFilters';
+import LoadingSpinner from '../components/LoadingSpinner';
 
 const TaskLibrary: React.FC = () => {
   const { user, logout } = useAuth();
@@ -75,19 +78,9 @@ const TaskLibrary: React.FC = () => {
     }
   };
 
-  const filteredTasks = (searchQuery ? searchResults : libraryTasks).filter(task => {
-    const categoryMatch = selectedCategory === 'ALL' || task.category === selectedCategory;
-    const timeframeMatch = selectedTimeframe === 'ALL' || task.timeframe === selectedTimeframe;
-    return categoryMatch && timeframeMatch;
-  });
+  const filteredTasks = filterTasks(searchQuery ? searchResults : libraryTasks, selectedCategory, selectedTimeframe);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary-600"></div>
-      </div>
-    );
-  }
+  if (loading) return <LoadingSpinner />;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -149,46 +142,13 @@ const TaskLibrary: React.FC = () => {
           </div>
         </div>
 
-        {/* Filters */}
-        <div className="bg-white rounded-lg shadow-lg p-4 mb-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Filter Library</h3>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="category-filter" className="block text-sm font-medium text-gray-700 mb-2">
-                Category
-              </label>
-              <select
-                id="category-filter"
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value as TaskCategory | 'ALL')}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
-              >
-                <option value="ALL">All Categories</option>
-                {Object.entries(TASK_CATEGORY_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </select>
-            </div>
-            
-            <div>
-              <label htmlFor="timeframe-filter" className="block text-sm font-medium text-gray-700 mb-2">
-                Timeframe
-              </label>
-              <select
-                id="timeframe-filter"
-                value={selectedTimeframe}
-                onChange={(e) => setSelectedTimeframe(e.target.value as TaskTimeframe | 'ALL')}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
-              >
-                <option value="ALL">All Timeframes</option>
-                {Object.entries(TASK_TIMEFRAME_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </div>
+        <TaskFilters
+          selectedCategory={selectedCategory}
+          selectedTimeframe={selectedTimeframe}
+          onCategoryChange={setSelectedCategory}
+          onTimeframeChange={setSelectedTimeframe}
+          title="Filter Library"
+        />
 
         {/* Results */}
         <div className="bg-white rounded-lg shadow-lg p-6">

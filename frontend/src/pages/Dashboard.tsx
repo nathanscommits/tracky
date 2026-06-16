@@ -10,11 +10,13 @@ import type {
   CreateTaskForm 
 } from '../types/types';
 import { trackyApi, tasksApi } from '../services/api';
+import { filterTasks } from '../utils/filterUtils';
 import TrackyDisplay from '../components/Tracky/TrackyDisplay';
 import StatsBar from '../components/Tracky/StatsBar';
 import TaskList from '../components/Tasks/TaskList';
 import TaskFilters from '../components/Tasks/TaskFilters';
 import AddTaskModal from '../components/Tasks/AddTaskModal';
+import LoadingSpinner from '../components/LoadingSpinner';
 
 const Dashboard: React.FC = () => {
   const { user, logout } = useAuth();
@@ -119,19 +121,9 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  const filteredTasks = tasks.filter(task => {
-    const categoryMatch = selectedCategory === 'ALL' || task.category === selectedCategory;
-    const timeframeMatch = selectedTimeframe === 'ALL' || task.timeframe === selectedTimeframe;
-    return categoryMatch && timeframeMatch;
-  });
+  const filteredTasks = filterTasks(tasks, selectedCategory, selectedTimeframe);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary-600"></div>
-      </div>
-    );
-  }
+  if (loading) return <LoadingSpinner />;
 
   return (
     <div className="min-h-screen bg-gray-50">

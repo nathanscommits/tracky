@@ -4,6 +4,7 @@ import { TrackyService } from '../services/tracky.service';
 import { TaskLibraryService } from '../services/taskLibrary.service';
 import { authenticateToken } from '../middleware/auth';
 import { CreateTaskRequest, UpdateTaskRequest, TaskCategory, TaskTimeframe } from '../types';
+import { isValidValue } from '../utils/validation';
 
 const router = Router();
 
@@ -43,11 +44,11 @@ router.get('/', authenticateToken, async (req, res) => {
     const { category, timeframe } = req.query;
     
     const filters: any = {};
-    if (category && Object.values(TaskCategory).includes(category as keyof typeof TaskCategory)) {
-      filters.category = category as keyof typeof TaskCategory;
+    if (category && isValidValue(category, TaskCategory)) {
+      filters.category = category;
     }
-    if (timeframe && Object.values(TaskTimeframe).includes(timeframe as keyof typeof TaskTimeframe)) {
-      filters.timeframe = timeframe as keyof typeof TaskTimeframe;
+    if (timeframe && isValidValue(timeframe, TaskTimeframe)) {
+      filters.timeframe = timeframe;
     }
 
     const tasks = await TaskService.getTasks(req.user!.id, filters);
@@ -67,7 +68,7 @@ router.get('/timeframe/:timeframe', authenticateToken, async (req, res) => {
   try {
     const { timeframe } = req.params;
     
-    if (!Object.values(TaskTimeframe).includes(timeframe as keyof typeof TaskTimeframe)) {
+    if (!isValidValue(timeframe, TaskTimeframe)) {
       return res.status(400).json({ message: 'Invalid timeframe' });
     }
 
@@ -107,7 +108,7 @@ router.get('/category/:category', authenticateToken, async (req, res) => {
   try {
     const { category } = req.params;
     
-    if (!Object.values(TaskCategory).includes(category as keyof typeof TaskCategory)) {
+    if (!isValidValue(category, TaskCategory)) {
       return res.status(400).json({ message: 'Invalid category' });
     }
 

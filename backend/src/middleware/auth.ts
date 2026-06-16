@@ -51,37 +51,4 @@ export const authenticateToken = async (req: Request, res: Response, next: NextF
   }
 };
 
-export const optionalAuth = async (req: Request, res: Response, next: NextFunction) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-
-  if (!token) {
-    return next(); // Continue without authentication
-  }
-
-  try {
-    const secret = process.env.JWT_SECRET;
-    if (!secret) {
-      return next();
-    }
-
-    const decoded = jwt.verify(token, secret) as { userId: string; email: string };
-    
-    const user = await prisma.user.findUnique({
-      where: { id: decoded.userId },
-      select: { id: true, email: true }
-    });
-
-    if (user) {
-      req.user = {
-        id: user.id,
-        email: user.email
-      };
-    }
-
-    next();
-  } catch (error) {
-    next(); // Continue without authentication if token is invalid
-  }
-};
 
